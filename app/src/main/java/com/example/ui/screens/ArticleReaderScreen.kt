@@ -78,7 +78,10 @@ import com.example.ui.components.CompactNewsCard
 import com.example.ui.components.CredibilityBadge
 import com.example.ui.components.FirebaseAiNoticeBanner
 import com.example.ui.components.SectionHeading
+import com.example.ui.components.SiyaListenCard
 import com.example.ui.theme.AmberCautionLight
+import com.example.util.AnchorVoiceLanguage
+import com.example.util.AnchorVoiceStyle
 import com.example.util.VoiceState
 import com.example.util.bi
 import com.example.util.formatShortDate
@@ -98,8 +101,15 @@ fun ArticleReaderScreen(
     onOpened: (NewsArticle) -> Unit,
     onToggleBookmark: (NewsArticle) -> Unit,
     onAdjustFontScale: (Float) -> Unit,
-    onSpeak: (NewsArticle, AppLanguage) -> Unit,
+    onSpeakWithSiya: (NewsArticle, AnchorVoiceLanguage, AnchorVoiceStyle) -> Unit,
+    onPauseSpeak: () -> Unit,
+    onResumeSpeak: () -> Unit,
+    onReplaySpeak: () -> Unit,
     onStopSpeak: () -> Unit,
+    onVoiceLanguageChange: (AnchorVoiceLanguage) -> Unit,
+    onVoiceStyleChange: (AnchorVoiceStyle) -> Unit,
+    onVoiceSpeedChange: (Float) -> Unit,
+    onVoiceVolumeChange: (Float) -> Unit,
     onAskAiAboutArticle: (NewsArticle) -> Unit,
     onOpenRelated: (NewsArticle) -> Unit,
 ) {
@@ -257,103 +267,63 @@ fun ArticleReaderScreen(
                     }
                 }
 
-                // Voice Reader (Hindi + English TTS) + Copy Link + Original Link Actions
+                // SIYA — AI Virtual Female News Anchor Player + Quick Link Actions
                 item {
-                    val isSpeakingThis = voiceState.isSpeaking && voiceState.activeArticleId == article.id
-                    Card(
-                        shape = MaterialTheme.shapes.medium,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                    val recommendedStyle = remember(article.id, article.isBreaking, article.categoryId) {
+                        AnchorVoiceStyle.recommendedFor(article)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SiyaListenCard(
+                            articleId = article.id,
+                            recommendedStyle = recommendedStyle,
+                            uiLanguage = language,
+                            voiceState = voiceState,
+                            onPlayArticle = { mode, style ->
+                                onSpeakWithSiya(article, mode, style)
+                            },
+                            onPause = onPauseSpeak,
+                            onResume = onResumeSpeak,
+                            onStop = onStopSpeak,
+                            onReplay = onReplaySpeak,
+                            onLanguageModeChange = onVoiceLanguageChange,
+                            onStyleChange = onVoiceStyleChange,
+                            onSpeedChange = onVoiceSpeedChange,
+                            onVolumeChange = onVoiceVolumeChange,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                text = bi(language, "VOICE READER & QUICK ACTIONS", "वॉइस रीडर और त्वरित विकल्प"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            OutlinedButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(article.link))
+                                    Toast.makeText(
+                                        context,
+                                        bi(language, "Article link copied", "लेख का लिंक कॉपी किया गया"),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("reader_copy_link_btn"),
                             ) {
-                                FilledTonalButton(
-                                    onClick = { onSpeak(article, AppLanguage.ENGLISH) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("reader_tts_en"),
-                                ) {
-                                    Icon(
-                                        imageVector = if (isSpeakingThis && voiceState.activeLanguage == AppLanguage.ENGLISH) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-                                        contentDescription = stringResource(R.string.cd_listen_tts),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        if (isSpeakingThis && voiceState.activeLanguage == AppLanguage.ENGLISH) "Stop" else "Listen EN",
-                                        maxLines = 1,
-                                    )
-                                }
-                                FilledTonalButton(
-                                    onClick = { onSpeak(article, AppLanguage.HINDI) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("reader_tts_hi"),
-                                ) {
-                                    Icon(
-                                        imageVector = if (isSpeakingThis && voiceState.activeLanguage == AppLanguage.HINDI) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-                                        contentDescription = stringResource(R.string.cd_listen_tts),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        if (isSpeakingThis && voiceState.activeLanguage == AppLanguage.HINDI) "रोकें" else "हिंदी सुनें",
-                                        maxLines = 1,
-                                    )
-                                }
+                                Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.cd_copy_link), modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(bi(language, "Copy Link", "लिंक कॉपी"))
                             }
-                            if (!voiceState.statusMessage.isNullOrBlank()) {
-                                Text(
-                                    text = voiceState.statusMessage,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.link)))
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("reader_open_original_btn"),
                             ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        clipboard.setText(AnnotatedString(article.link))
-                                        Toast.makeText(
-                                            context,
-                                            bi(language, "Article link copied", "लेख का लिंक कॉपी किया गया"),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("reader_copy_link_btn"),
-                                ) {
-                                    Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.cd_copy_link), modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(bi(language, "Copy Link", "लिंक कॉपी"))
-                                }
-                                Button(
-                                    onClick = {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.link)))
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("reader_open_original_btn"),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.cd_open_original), modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(bi(language, "Full Article", "पूरा लेख"))
-                                }
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.cd_open_original), modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(bi(language, "Full Article", "पूरा लेख"))
                             }
                         }
                     }

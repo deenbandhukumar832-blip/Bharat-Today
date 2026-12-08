@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -67,7 +68,10 @@ import com.example.model.ThemeMode
 import com.example.model.UserPreferences
 import com.example.ui.components.CompactNewsCard
 import com.example.ui.components.SectionHeading
+import com.example.ui.components.SiyaAnchorAvatar
+import com.example.util.AnchorVoiceLanguage
 import com.example.util.BreakingNewsNotifier
+import com.example.util.VoiceState
 import com.example.util.bi
 import kotlin.math.roundToInt
 
@@ -75,9 +79,13 @@ import kotlin.math.roundToInt
 @Composable
 fun ProfileScreen(
     preferences: UserPreferences,
+    voiceState: VoiceState,
     bookmarkedArticles: List<NewsArticle>,
     readingHistory: List<NewsArticle>,
     onSetLanguage: (AppLanguage) -> Unit,
+    onSetVoiceLanguageMode: (AnchorVoiceLanguage) -> Unit,
+    onSetVoiceSpeed: (Float) -> Unit,
+    onSetVoiceVolume: (Float) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetFontScale: (Float) -> Unit,
     onSetSyncInterval: (Int) -> Unit,
@@ -258,6 +266,92 @@ fun ProfileScreen(
                                 label = { Text(if (option == AppLanguage.HINDI) "हिंदी (Hindi)" else "English") },
                                 modifier = Modifier.testTag("pref_lang_${option.code}"),
                             )
+                        }
+                    }
+                }
+
+                // SIYA AI Virtual News Anchor Voice Settings
+                item {
+                    SectionHeading(
+                        title = bi(lang, "SIYA • AI Female Anchor Voice", "सिया • AI न्यूज़ एंकर आवाज़"),
+                        subtitle = bi(lang, "AI-generated virtual presenter (original persona)", "AI-जनित वर्चुअल न्यूज़ एंकर (मौलिक पात्र)"),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                SiyaAnchorAvatar(isSpeaking = voiceState.isSpeaking, size = 44.dp)
+                                Column {
+                                    Text(
+                                        text = bi(lang, "Hindi: ${voiceState.selectedHindiVoiceLabel}", "हिंदी: ${voiceState.selectedHindiVoiceLabel}"),
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    Text(
+                                        text = bi(lang, "English: ${voiceState.selectedEnglishVoiceLabel}", "अंग्रेज़ी: ${voiceState.selectedEnglishVoiceLabel}"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = bi(lang, "Default Reading Language", "डिफ़ॉल्ट पठन भाषा"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                AnchorVoiceLanguage.entries.forEach { mode ->
+                                    FilterChip(
+                                        selected = voiceState.languageMode == mode,
+                                        onClick = { onSetVoiceLanguageMode(mode) },
+                                        label = { Text(mode.label(lang)) },
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "${bi(lang, "Speech Speed:", "बोलने की गति:")} ${"%.2g".format(voiceState.speed)}x",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            Slider(
+                                value = voiceState.speed,
+                                onValueChange = onSetVoiceSpeed,
+                                valueRange = 0.75f..1.5f,
+                                steps = 5,
+                            )
+                            Text(
+                                text = "${bi(lang, "Anchor Volume:", "एंकर वॉल्यूम:")} ${(voiceState.volume * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            Slider(
+                                value = voiceState.volume,
+                                onValueChange = onSetVoiceVolume,
+                                valueRange = 0f..1f,
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+                                    }.onFailure {
+                                        Toast.makeText(
+                                            context,
+                                            bi(lang, "Open device Settings > Accessibility > Text-to-speech", "डिवाइस सेटिंग्स > टेक्स्ट-टू-स्पीच खोलें"),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                },
+                                modifier = Modifier.testTag("pref_open_tts_settings_btn"),
+                            ) {
+                                Text(bi(lang, "Manage Device Neural TTS Voices", "डिवाइस न्यूरल TTS वॉइस प्रबंधित करें"))
+                            }
                         }
                     }
                 }

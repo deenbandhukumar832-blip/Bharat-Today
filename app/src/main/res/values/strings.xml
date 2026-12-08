@@ -15,5 +15,7 @@
     <string name="cd_share">Share article</string>
     <string name="cd_copy_link">Copy article link</string>
     <string name="cd_open_original">Open original article</string>
-    <string name="cd_listen_tts">Read summary aloud</string>
+    <string name="cd_listen_tts">Listen to news with Siya AI anchor</string>
+    <string name="siya_anchor_disclosure_en">Siya is an AI-generated virtual news presenter reading verified summaries, not a real person.</string>
+    <string name="siya_anchor_disclosure_hi">सिया एक AI-जनित वर्चुअल न्यूज़ एंकर है जो केवल सत्यापित सारांश पढ़ती है, कोई वास्तविक व्यक्ति नहीं।</string>
 </resources>

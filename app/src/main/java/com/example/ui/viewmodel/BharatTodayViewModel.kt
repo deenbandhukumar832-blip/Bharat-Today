@@ -25,6 +25,8 @@ import com.example.model.SortOption
 import com.example.model.SyncLog
 import com.example.model.ThemeMode
 import com.example.model.UserPreferences
+import com.example.util.AnchorVoiceLanguage
+import com.example.util.AnchorVoiceStyle
 import com.example.util.BreakingNewsNotifier
 import com.example.util.VoiceReaderManager
 import com.example.util.VoiceState
@@ -326,24 +328,69 @@ class BharatTodayViewModel @JvmOverloads constructor(
             .toList()
     }
 
-    fun speakArticle(article: NewsArticle, language: AppLanguage) {
-        val current = voiceState.value
-        if (current.isSpeaking && current.activeArticleId == article.id && current.activeLanguage == language) {
-            voiceReader.stop()
-            return
+    fun speakArticleWithSiya(
+        article: NewsArticle,
+        languageMode: AnchorVoiceLanguage = voiceState.value.languageMode,
+        style: AnchorVoiceStyle = AnchorVoiceStyle.recommendedFor(article),
+    ) {
+        viewModelScope.launch {
+            val summary = _summaryCache.value[article.id] ?: runCatching {
+                aiRepository.summarizeArticle(article).also { s ->
+                    _summaryCache.value = _summaryCache.value + (article.id to s)
+                }
+            }.getOrNull()
+
+            val segments = VoiceReaderManager.buildArticleScript(
+                article = article,
+                summary = summary,
+                languageMode = languageMode,
+                style = style,
+                fallbackUiLanguage = preferences.value.language,
+            )
+            voiceReader.playSegments(
+                sessionId = article.id,
+                segments = segments,
+                languageMode = languageMode,
+                style = style,
+                isBulletin = false,
+                articleId = article.id,
+            )
         }
-        val summary = _summaryCache.value[article.id]
-        val textToRead = if (language == AppLanguage.HINDI) {
-            summary?.let { "${article.title}। ${it.summaryHi}" } ?: "${article.title}। ${article.description}"
-        } else {
-            summary?.let { "${article.title}. ${it.summaryEn}" } ?: "${article.title}. ${article.description}"
-        }
-        voiceReader.speak(article.id, textToRead, language)
     }
 
-    fun stopSpeaking() {
-        voiceReader.stop()
+    fun playDailyBulletinWithSiya(
+        languageMode: AnchorVoiceLanguage = voiceState.value.languageMode,
+    ) {
+        val segments = VoiceReaderManager.buildDailyBulletinScript(
+            sections = dailyBriefSections.value,
+            languageMode = languageMode,
+            fallbackUiLanguage = preferences.value.language,
+        )
+        voiceReader.playSegments(
+            sessionId = VoiceReaderManager.SESSION_BULLETIN,
+            segments = segments,
+            languageMode = languageMode,
+            style = AnchorVoiceStyle.BULLETIN,
+            isBulletin = true,
+            articleId = null,
+        )
     }
+
+    fun pauseSpeaking() = voiceReader.pause()
+
+    fun resumeSpeaking() = voiceReader.resume()
+
+    fun replaySpeaking() = voiceReader.replay()
+
+    fun stopSpeaking() = voiceReader.stop()
+
+    fun setVoiceLanguageMode(mode: AnchorVoiceLanguage) = voiceReader.setLanguageMode(mode)
+
+    fun setVoiceStyle(style: AnchorVoiceStyle) = voiceReader.setVoiceStyle(style)
+
+    fun setVoiceSpeed(speed: Float) = voiceReader.setSpeed(speed)
+
+    fun setVoiceVolume(volume: Float) = voiceReader.setVolume(volume)
 
     fun sendChatQuestion(question: String, focusedArticle: NewsArticle? = null) {
         val trimmed = question.trim()

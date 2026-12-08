@@ -46,6 +46,9 @@ import com.example.model.DailyBriefSection
 import com.example.model.NewsArticle
 import com.example.ui.components.CompactNewsCard
 import com.example.ui.components.SectionHeading
+import com.example.ui.components.SiyaBulletinStudioCard
+import com.example.util.AnchorVoiceLanguage
+import com.example.util.VoiceState
 import com.example.util.bi
 import com.example.util.formatHeaderDate
 
@@ -55,6 +58,12 @@ fun DailyBriefScreen(
     sections: List<DailyBriefSection>,
     language: AppLanguage,
     isSyncing: Boolean,
+    voiceState: VoiceState,
+    onPlayBulletin: (AnchorVoiceLanguage) -> Unit,
+    onPauseBulletin: () -> Unit,
+    onResumeBulletin: () -> Unit,
+    onReplayBulletin: () -> Unit,
+    onStopBulletin: () -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpenArticle: (NewsArticle) -> Unit,
@@ -146,6 +155,19 @@ fun DailyBriefScreen(
 
             if (isSyncing) {
                 item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+            }
+
+            item {
+                SiyaBulletinStudioCard(
+                    uiLanguage = language,
+                    voiceState = voiceState,
+                    hasArticles = sections.any { it.articles.isNotEmpty() },
+                    onPlayBulletin = onPlayBulletin,
+                    onPause = onPauseBulletin,
+                    onResume = onResumeBulletin,
+                    onReplay = onReplayBulletin,
+                    onStop = onStopBulletin,
+                )
             }
 
             sections.forEach { section ->

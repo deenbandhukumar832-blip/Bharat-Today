@@ -27,6 +27,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.LocationOn
@@ -83,6 +85,8 @@ fun HomeScreen(
     onOpenArticle: (NewsArticle) -> Unit,
     onToggleBookmark: (NewsArticle) -> Unit,
     onOpenDailyBrief: () -> Unit,
+    isSiyaBulletinPlaying: Boolean,
+    onPlayDailyBulletin: () -> Unit,
     onOpenBihar: () -> Unit,
     onOpenAssistant: () -> Unit,
     onOpenIndia: () -> Unit,
@@ -518,6 +522,32 @@ fun HomeScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Surface(
+                                onClick = onPlayDailyBulletin,
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color(0xFFC8411F),
+                                modifier = Modifier.testTag("home_play_siya_bulletin_btn"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSiyaBulletinPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        contentDescription = bi(lang, "Play Daily Bulletin with Siya", "सिया के साथ दैनिक बुलेटिन सुनें"),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = if (isSiyaBulletinPlaying) bi(lang, "Pause", "रोकें") else bi(lang, "Siya", "सिया"),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,

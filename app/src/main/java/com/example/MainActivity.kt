@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.model.AppLanguage
+import com.example.ui.components.SiyaMiniPlayerBar
 import com.example.ui.screens.AdminDashboardScreen
 import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.ArticleReaderScreen
@@ -204,29 +206,49 @@ private fun BharatTodayApp(viewModel: BharatTodayViewModel) {
             Scaffold(
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
-                    if (!useNavRail && showTopLevelNav) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        ) {
-                            TOP_LEVEL_TABS.forEach { tab ->
-                                val selected = currentRoute == tab.route
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateTopLevel(tab.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = bi(lang, tab.labelEn, tab.labelHi),
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = bi(lang, tab.labelEn, tab.labelHi),
-                                            maxLines = 1,
-                                        )
-                                    },
-                                    modifier = Modifier.testTag(tab.tag),
-                                )
+                    Column {
+                        if (voiceState.hasActiveSession && showTopLevelNav) {
+                            SiyaMiniPlayerBar(
+                                voiceState = voiceState,
+                                uiLanguage = lang,
+                                onPause = viewModel::pauseSpeaking,
+                                onResume = viewModel::resumeSpeaking,
+                                onReplay = viewModel::replaySpeaking,
+                                onStop = viewModel::stopSpeaking,
+                                onOpenActive = {
+                                    val activeId = voiceState.activeArticleId
+                                    if (voiceState.isBulletin) {
+                                        navController.navigate(ROUTE_DAILY_BRIEF)
+                                    } else if (!activeId.isNullOrBlank()) {
+                                        navController.navigate("reader/$activeId")
+                                    }
+                                }
+                            )
+                        }
+                        if (!useNavRail && showTopLevelNav) {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ) {
+                                TOP_LEVEL_TABS.forEach { tab ->
+                                    val selected = currentRoute == tab.route
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { navigateTopLevel(tab.route) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = bi(lang, tab.labelEn, tab.labelHi),
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = bi(lang, tab.labelEn, tab.labelHi),
+                                                maxLines = 1,
+                                            )
+                                        },
+                                        modifier = Modifier.testTag(tab.tag),
+                                    )
+                                }
                             }
                         }
                     }
@@ -253,6 +275,16 @@ private fun BharatTodayApp(viewModel: BharatTodayViewModel) {
                             onOpenArticle = { navController.navigate("reader/${it.id}") },
                             onToggleBookmark = viewModel::toggleBookmark,
                             onOpenDailyBrief = { navController.navigate(ROUTE_DAILY_BRIEF) },
+                            isSiyaBulletinPlaying = voiceState.isBulletin && voiceState.isSpeaking,
+                            onPlayDailyBulletin = {
+                                if (voiceState.isBulletin && voiceState.isSpeaking) {
+                                    viewModel.pauseSpeaking()
+                                } else if (voiceState.isBulletin && voiceState.isPaused) {
+                                    viewModel.resumeSpeaking()
+                                } else {
+                                    viewModel.playDailyBulletinWithSiya()
+                                }
+                            },
                             onOpenBihar = { navController.navigate(ROUTE_BIHAR) },
                             onOpenAssistant = { navController.navigate(ROUTE_ASSISTANT) },
                             onOpenIndia = { navigateTopLevel(ROUTE_INDIA) },
@@ -307,9 +339,13 @@ private fun BharatTodayApp(viewModel: BharatTodayViewModel) {
                     composable(ROUTE_PROFILE) {
                         ProfileScreen(
                             preferences = prefs,
+                            voiceState = voiceState,
                             bookmarkedArticles = bookmarks,
                             readingHistory = history,
                             onSetLanguage = viewModel::setLanguage,
+                            onSetVoiceLanguageMode = viewModel::setVoiceLanguageMode,
+                            onSetVoiceSpeed = viewModel::setVoiceSpeed,
+                            onSetVoiceVolume = viewModel::setVoiceVolume,
                             onSetThemeMode = viewModel::setThemeMode,
                             onSetFontScale = viewModel::setFontScale,
                             onSetSyncInterval = viewModel::setSyncIntervalMinutes,
@@ -343,6 +379,12 @@ private fun BharatTodayApp(viewModel: BharatTodayViewModel) {
                             sections = dailyBrief,
                             language = lang,
                             isSyncing = syncState.isSyncing,
+                            voiceState = voiceState,
+                            onPlayBulletin = viewModel::playDailyBulletinWithSiya,
+                            onPauseBulletin = viewModel::pauseSpeaking,
+                            onResumeBulletin = viewModel::resumeSpeaking,
+                            onReplayBulletin = viewModel::replaySpeaking,
+                            onStopBulletin = viewModel::stopSpeaking,
                             onRefresh = { viewModel.refreshNews() },
                             onBack = { navController.popBackStack() },
                             onOpenArticle = { navController.navigate("reader/${it.id}") },
@@ -427,19 +469,24 @@ private fun BharatTodayApp(viewModel: BharatTodayViewModel) {
                             relatedArticles = related,
                             voiceState = voiceState,
                             onBack = {
-                                viewModel.stopSpeaking()
                                 navController.popBackStack()
                             },
                             onOpened = viewModel::onArticleOpened,
                             onToggleBookmark = viewModel::toggleBookmark,
                             onAdjustFontScale = viewModel::adjustFontScale,
-                            onSpeak = viewModel::speakArticle,
+                            onSpeakWithSiya = viewModel::speakArticleWithSiya,
+                            onPauseSpeak = viewModel::pauseSpeaking,
+                            onResumeSpeak = viewModel::resumeSpeaking,
+                            onReplaySpeak = viewModel::replaySpeaking,
                             onStopSpeak = viewModel::stopSpeaking,
+                            onVoiceLanguageChange = viewModel::setVoiceLanguageMode,
+                            onVoiceStyleChange = viewModel::setVoiceStyle,
+                            onVoiceSpeedChange = viewModel::setVoiceSpeed,
+                            onVoiceVolumeChange = viewModel::setVoiceVolume,
                             onAskAiAboutArticle = { a ->
                                 navController.navigate("$ROUTE_ASSISTANT?articleId=${a.id}")
                             },
                             onOpenRelated = { rel ->
-                                viewModel.stopSpeaking()
                                 navController.navigate("reader/${rel.id}")
                             },
                         )
