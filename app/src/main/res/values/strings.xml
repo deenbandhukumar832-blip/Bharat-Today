@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Bharat Today</string>
+    <string name="app_tagline_en">India and World, Every Moment.</string>
+    <string name="app_tagline_hi">भारत और विश्व, हर पल।</string>
+    <string name="notification_channel_breaking_name">Breaking News Alerts</string>
+    <string name="notification_channel_breaking_desc">Important verified breaking news headlines from Bharat Today.</string>
+    <string name="ai_firebase_notice_en">AI Preview Mode: Live Gemini AI summaries and assistant require enabling Firebase AI Logic.</string>
+    <string name="ai_firebase_notice_hi">AI प्रीव्यू मोड: लाइव जेमिनी AI सारांश और असिस्टेंट के लिए Firebase AI Logic सक्षम करना आवश्यक है।</string>
+    <string name="copyright_notice_en">To respect publisher copyright, Bharat Today displays source snippets and links to the original publisher for the full article.</string>
+    <string name="copyright_notice_hi">प्रकाशक कॉपीराइट के सम्मान हेतु, भारत टुडे केवल संक्षिप्त विवरण दिखाता है और पूर्ण लेख के लिए मूल प्रकाशक का लिंक प्रदान करता है।</string>
+    <string name="cd_search">Search news</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_refresh">Refresh news feeds</string>
+    <string name="cd_bookmark">Toggle bookmark</string>
+    <string name="cd_share">Share article</string>
+    <string name="cd_copy_link">Copy article link</string>
+    <string name="cd_open_original">Open original article</string>
+    <string name="cd_listen_tts">Read summary aloud</string>
+</resources>
